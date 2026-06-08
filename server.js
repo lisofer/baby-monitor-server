@@ -6,21 +6,23 @@ let bebeSocket = null;
 let padreSocket = null;
 
 wss.on('connection', (ws) => {
-  ws.on('message', (msg) => {
-    // Si es texto, es un mensaje de control (quién es quién)
-    if (typeof msg === 'string' || msg instanceof Buffer && msg[0] !== 0) {
+  
+  ws.on('message', (msg, isBinary) => {
+    if (!isBinary) {
+      // Mensaje de texto: identificación
       const text = msg.toString();
+      console.log('Identificación:', text);
       if (text === 'BEBE') {
         bebeSocket = ws;
-        console.log('Bebé conectado');
+        ws.send('OK_BEBE');
       } else if (text === 'PADRE') {
         padreSocket = ws;
-        console.log('Padre conectado');
+        ws.send('OK_PADRE');
       }
     } else {
-      // Es audio binario — lo reenvía al padre
+      // Audio binario: reenviar al padre
       if (padreSocket && padreSocket.readyState === WebSocket.OPEN) {
-        padreSocket.send(msg);
+        padreSocket.send(msg, { binary: true });
       }
     }
   });
@@ -31,4 +33,4 @@ wss.on('connection', (ws) => {
   });
 });
 
-console.log(`Servidor corriendo en puerto ${PORT}`);
+console.log(`Servidor en puerto ${PORT}`);
